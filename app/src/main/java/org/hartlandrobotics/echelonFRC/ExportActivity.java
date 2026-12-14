@@ -15,6 +15,8 @@ import androidx.annotation.RequiresApi;
 import androidx.lifecycle.ViewModelProvider;
 
 
+import com.google.gson.Gson;
+
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 //import org.apache.commons.text.StringEscapeUtils;
@@ -155,6 +157,11 @@ public class ExportActivity extends EchelonActivity {
         File[] files = getFilePathsForMatch();
         MatchResultViewModel matchResultViewModel = new MatchResultViewModel(getApplication());
         File file = new File(externalFilesDir, fileName);
+
+        matchResultViewModel.getMatchResultsByEvent(status.getEventKey()).observe(this, mr -> {
+            Gson gson = new Gson();
+            String jsonString = gson.toJson(mr);
+        });
 
         matchResultViewModel.getMatchResultsWithTeamMatchByEvent(status.getEventKey()).observe(this, matchResults -> {
 
