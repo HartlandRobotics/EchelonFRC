@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 
 import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -39,6 +40,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -117,9 +119,9 @@ public class ExportActivity extends EchelonActivity {
 
         exportBlueThreeMatchResultsButton = findViewById(R.id.exportBlueThreeMatchResults);
         exportBlueThreeMatchResultsButton.setVisibility(isBlue3 ? View.VISIBLE : View.GONE);
-        
+
         exportCaptainsMatchResultsButton = findViewById(R.id.exportCaptainsMatchResults);
-        exportCaptainsMatchResultsButton.setVisibility(RoleUtilities.isAdminTablet(role) ? View.VISIBLE: View.GONE);
+        exportCaptainsMatchResultsButton.setVisibility(RoleUtilities.isAdminTablet(role) ? View.VISIBLE : View.GONE);
 
         exportPitScoutResultsButton = findViewById(R.id.exportPitScouting);
         exportPitScoutResults();
@@ -159,87 +161,15 @@ public class ExportActivity extends EchelonActivity {
         File file = new File(externalFilesDir, fileName);
 
         matchResultViewModel.getMatchResultsByEvent(status.getEventKey()).observe(this, mr -> {
-            Gson gson = new Gson();
-            String jsonString = gson.toJson(mr);
-        });
-
-        matchResultViewModel.getMatchResultsWithTeamMatchByEvent(status.getEventKey()).observe(this, matchResults -> {
-
             try (FileOutputStream outputStream = new FileOutputStream(file)) {
-                String header = "Event_Key,Match_Key,Team_Key,Match_Number,Team_Number,Alliance"
-                        + ",AutoFlag1 ,AutoFlag2, AutoFlag3, AutoFlag4, AutoFlag5"
-                        + ",AutoInt6, AutoInt7, AutoInt8, AutoInt9, AutoInt10, AutoInt11"
-                        + ",TeleOpInt6, TeleOpInt7,TeleOpInt8, TeleOpInt9, TeleOpInt10,TeleOpInt11,TeleOpInt12"
-                        + ",EndFlag1,EndFlag2,EndInt3,EndFlag4, EndFlag5"
-                        + ",DefensesCount"
-                        + ",Match_Result_Key"
-                        + ",Contributions"
-                        + ", AdditionalNotes\n";
-                outputStream.write(header.getBytes());
-                int timesRan = 0;
-                for (MatchResultWithTeamMatch matchResultWithTeamMatch : matchResults) {
-                    timesRan++;
-                    MatchResult mr = matchResultWithTeamMatch.matchResult;
-                    Match m = matchResultWithTeamMatch.match;
-                    Team t = matchResultWithTeamMatch.team;
+                Gson gson = new Gson();
+                String jsonString = gson.toJson(mr);
 
-                    List<String> dataForFile = new ArrayList<>();
-                    dataForFile.add(mr.getEventKey());
-                    dataForFile.add(mr.getMatchKey());
-                    dataForFile.add(mr.getTeamKey());
-                    dataForFile.add(String.valueOf(m.getMatchNumber()));
-                    dataForFile.add(mr.getTeamKey().substring(3));
-                    dataForFile.add(mr.getAlliance());
-
-                    dataForFile.add(String.valueOf(mr.getAutoFlag1()));
-                    dataForFile.add(String.valueOf(mr.getAutoFlag2()));
-                    dataForFile.add(String.valueOf(mr.getAutoFlag3()));
-                    dataForFile.add(String.valueOf(mr.getAutoFlag4()));
-                    dataForFile.add(String.valueOf(mr.getAutoFlag5()));
-
-                    dataForFile.add(String.valueOf(mr.getAutoInt6()));
-                    dataForFile.add(String.valueOf(mr.getAutoInt7()));
-                    dataForFile.add(String.valueOf(mr.getAutoInt8()));
-                    dataForFile.add(String.valueOf(mr.getAutoInt9()));
-                    dataForFile.add(String.valueOf(mr.getAutoInt10()));
-                    dataForFile.add(String.valueOf(mr.getAutoInt11()));
-
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt6()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt7()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt8()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt9()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt10()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt11()));
-                    dataForFile.add(String.valueOf(mr.getTeleOpInt12()));
-
-
-                    dataForFile.add(String.valueOf(mr.getEndFlag1()));
-                    dataForFile.add(String.valueOf(mr.getEndFlag2()));
-                    dataForFile.add(String.valueOf(mr.getEndFlag3()));
-                    dataForFile.add(String.valueOf(mr.getEndFlag4()));
-                    dataForFile.add(String.valueOf(mr.getEndFlag5()));
-
-                    dataForFile.add(String.valueOf(mr.getDefenseCount()));
-                    dataForFile.add(mr.getMatchResultKey());
-                    dataForFile.add(String.valueOf(mr.getContribution()));
-                    dataForFile.add(StringEscapeUtils.escapeCsv(
-                            mr.getAdditionalNotes()
-                                    .replaceAll(",", "_")
-                                    .replaceAll("\"", StringUtils.EMPTY)
-                                    .replaceAll("\n", StringUtils.EMPTY)
-                                    .replaceAll("'", StringUtils.EMPTY)
-                    ));
-
-                    String outputString = dataForFile.stream().collect(Collectors.joining(",")) + "\n";
-                    outputStream.write(outputString.getBytes());
-                }
-                outputStream.close();
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException(e);
+                String s = jsonString;
+                outputStream.write(jsonString.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-
         });
     }
 
@@ -335,7 +265,7 @@ public class ExportActivity extends EchelonActivity {
     public void setupExportCSVButton() {
         exportCaptainsMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsCaptain.csv");
+                exportMatchResults("matchResultsCaptain.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -344,7 +274,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportRedOneMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsRedOne.csv");
+                exportMatchResults("matchResultsRedOne.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -353,7 +283,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportRedTwoMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsRedTwo.csv");
+                exportMatchResults("matchResultsRedTwo.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
 
             } catch (RuntimeException e) {
@@ -363,7 +293,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportRedThreeMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsRedThree.csv");
+                exportMatchResults("matchResultsRedThree.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -372,7 +302,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportBlueOneMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsBlueOne.csv");
+                exportMatchResults("matchResultsBlueOne.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -381,7 +311,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportBlueTwoMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsBlueTwo.csv");
+                exportMatchResults("matchResultsBlueTwo.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -390,7 +320,7 @@ public class ExportActivity extends EchelonActivity {
         });
         exportBlueThreeMatchResultsButton.setOnClickListener((view) -> {
             try {
-                exportMatchResults("matchResultsBlueThree.csv");
+                exportMatchResults("matchResultsBlueThree.json");
                 Toast.makeText(this, "export Matches: ", Toast.LENGTH_LONG).show();
             } catch (RuntimeException e) {
                 String message = e.getLocalizedMessage();
@@ -498,11 +428,11 @@ public class ExportActivity extends EchelonActivity {
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>How accurate is your human player?</p>")
-                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getHumanAccuracy(),StringUtils.EMPTY)).append("</p>")
+                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getHumanAccuracy(), StringUtils.EMPTY)).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Additional Notes?</p>")
-                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getAdditionalNotes(),StringUtils.EMPTY)).append("</p>")
+                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getAdditionalNotes(), StringUtils.EMPTY)).append("</p>")
                                 .append("</li>")
 
                                 .append("</ol>")
@@ -553,43 +483,43 @@ public class ExportActivity extends EchelonActivity {
                                 .append("<ol>")
                                 .append("<li>")
                                 .append("<p class=question>Can you pass?</p>")
-                                .append ("<p class=answer>").append(ps.getTeleOpCanPass()).append("</p>")
+                                .append("<p class=answer>").append(ps.getTeleOpCanPass()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you prefer scoring?</p>")
-                                .append ("<p class=answer>").append(ps.getRolePreference() == 0).append("</p>")
+                                .append("<p class=answer>").append(ps.getRolePreference() == 0).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you prefer passing?</p>")
-                                .append ("<p class=answer>").append(ps.getRolePreference() == 1).append("</p>")
+                                .append("<p class=answer>").append(ps.getRolePreference() == 1).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you prefer neither?</p>")
-                                .append ("<p class=answer>").append(ps.getRolePreference() == 3).append("</p>")
+                                .append("<p class=answer>").append(ps.getRolePreference() == 3).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you have experience playing defense?</p>")
-                                .append ("<p class=answer>").append(ps.getDefenseExperience()).append("</p>")
+                                .append("<p class=answer>").append(ps.getDefenseExperience()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>How long does it take you to fill your robot?</p>")
-                                .append ("<p class=answer>").append(ps.getFuelPerSecondIngest()).append("</p>")
+                                .append("<p class=answer>").append(ps.getFuelPerSecondIngest()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>How long does it take you to empty your robot?</p>")
-                                .append ("<p class=answer>").append(ps.getFuelPerSecondShoot()).append("</p>")
+                                .append("<p class=answer>").append(ps.getFuelPerSecondShoot()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you shoot while moving?</p>")
-                                .append ("<p class=answer>").append(ps.getHowShoot() == 0).append("</p>")
+                                .append("<p class=answer>").append(ps.getHowShoot() == 0).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Do you shoot while staying still?</p>")
-                                .append ("<p class=answer>").append(ps.getHowShoot() == 1).append("</p>")
+                                .append("<p class=answer>").append(ps.getHowShoot() == 1).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>What is your shooting position?</p>")
-                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getTeleOpPosition(),StringUtils.EMPTY)).append("</p>")
+                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getTeleOpPosition(), StringUtils.EMPTY)).append("</p>")
                                 .append("</li>")
                                 .append("</ol>")
 
@@ -598,31 +528,31 @@ public class ExportActivity extends EchelonActivity {
                                 .append("<ol>")
                                 .append("<li>")
                                 .append("<p class=question>Can you hang?</p>")
-                                .append ("<p class=answer>").append(ps.getEndHang()).append("</p>")
+                                .append("<p class=answer>").append(ps.getEndHang()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>How many seconds does it take you to hang?</p>")
-                                .append ("<p class=answer>").append(ps.getHangTime()).append("</p>")
+                                .append("<p class=answer>").append(ps.getHangTime()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Where do you hang?</p>")
-                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getEndWhereHang(),StringUtils.EMPTY)).append("</p>")
+                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getEndWhereHang(), StringUtils.EMPTY)).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>How do you hang?</p>")
-                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getEndHowHang(),StringUtils.EMPTY)).append("</p>")
+                                .append("<p class=answer>").append(StringUtils.defaultIfBlank(ps.getEndHowHang(), StringUtils.EMPTY)).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Can you hang high?</p>")
-                                .append ("<p class=answer>").append(ps.getEndHighClimb()).append("</p>")
+                                .append("<p class=answer>").append(ps.getEndHighClimb()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Can you hang mid?</p>")
-                                .append ("<p class=answer>").append(ps.getEndMidClimb()).append("</p>")
+                                .append("<p class=answer>").append(ps.getEndMidClimb()).append("</p>")
                                 .append("</li>")
                                 .append("<li>")
                                 .append("<p class=question>Can you hang low?</p>")
-                                .append ("<p class=answer>").append(ps.getEndLowClimb()).append("</p>")
+                                .append("<p class=answer>").append(ps.getEndLowClimb()).append("</p>")
                                 .append("</li>")
 
                                 .append("</ol>");
@@ -648,117 +578,23 @@ public class ExportActivity extends EchelonActivity {
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     public void importCSVMatches() throws IOException {
+        Gson gson = new Gson();
+        Type listType = new TypeToken<List<MatchResult>>() {}.getType();
+
         File importPath = getImportPath();
-        String[] filePaths = {"matchResultsRedOne.csv", "matchResultsRedTwo.csv", "matchResultsRedThree.csv", "matchResultsBlueOne.csv", "matchResultsBlueTwo.csv", "matchResultsBlueThree.csv", "matchResultsCaptain.csv"};
+        String[] filePaths = {"matchResultsRedOne.json", "matchResultsRedTwo.json", "matchResultsRedThree.json", "matchResultsBlueOne.json", "matchResultsBlueTwo.json", "matchResultsBlueThree.json", "matchResultsCaptain.json"};
         for (String filename : filePaths) {
             File newFile = new File(importPath.getAbsolutePath().concat("/" + filename));
             if (!newFile.exists()) {
                 continue;
-            }
-            Stream<String> lines = Files.lines(newFile.toPath());
-            List<String> inputLines = lines.collect(Collectors.toList());
+            };
 
-            int timesRan = 0;
-            for (int lineIndex = 1; lineIndex < inputLines.size(); lineIndex++) {
-                timesRan++;
-                String currentLine = inputLines.get(lineIndex);
-                if (!StringUtils.isBlank(currentLine)) {
-                    String[] columns = currentLine.split(",");
-
-                    String header = "Event_Key,Match_Key,Team_Key,Match_Number,Team_Number,Alliance"
-                            + ",AutoFlag1 ,AutoFlag2, AutoFlag3, AutoFlag4, AutoFlag5"
-                            + ",AutoInt6, AutoInt7, AutoInt8, AutoInt9, AutoInt10, AutoInt11"
-                            + ",TeleOpInt6, TeleOpInt7,TeleOpInt8, TeleOpInt9, TeleOpInt10,TeleOpInt11,TeleOpInt12"
-                            + ",EndFlag1,EndFlag2,EndInt3,EndFlag4, EndFlag5"
-                            + ",DefensesCount"
-                            + ",Contribution"
-                            + ",Match_Result_Key"
-                            + ", AdditionalNotes\n";
-
-                    String eventKey = columns[0];
-                    String matchKey = columns[1];
-                    String teamKey = columns[2];
-                    String alliance = columns[5];
-                    //int matchNum = Integer.parseInt(columns[3]);
-                    //int teamNum = Integer.parseInt(columns[4]);
-
-                    String AutoFlag1 = StringUtils.defaultIfBlank(columns[6], "false");
-                    String AutoFlag2 = StringUtils.defaultIfBlank(columns[7], "false");
-                    String AutoFlag3 = StringUtils.defaultIfBlank(columns[8], "false");
-                    String AutoFlag4 = StringUtils.defaultIfBlank(columns[9], "false");
-                    String AutoFlag5 = StringUtils.defaultIfBlank(columns[10], "false");
-
-                    String AutoInt6 = StringUtils.defaultIfBlank(columns[11], "0");
-                    String AutoInt7 = StringUtils.defaultIfBlank(columns[12], "0");
-                    String AutoInt8 = StringUtils.defaultIfBlank(columns[13], "0");
-                    String AutoInt9 = StringUtils.defaultIfBlank(columns[14], "0");
-                    String AutoInt10 = StringUtils.defaultIfBlank(columns[15], "0");
-                    String AutoInt11 = StringUtils.defaultIfBlank(columns[16], "0");
-
-                    String TeleOpInt6 = StringUtils.defaultIfBlank(columns[17], "0");
-                    String TeleOpInt7 = StringUtils.defaultIfBlank(columns[18], "0");
-                    String TeleOpInt8 = StringUtils.defaultIfBlank(columns[19], "0");
-                    String TeleOpInt9 = StringUtils.defaultIfBlank(columns[20], "0");
-                    String TeleOpInt10 = StringUtils.defaultIfBlank(columns[21], "0");
-                    String TeleOpInt11 = StringUtils.defaultIfBlank(columns[22], "0");
-                    String TeleOpInt12 = StringUtils.defaultIfBlank(columns[23], "0");
-
-                    String EndFlag1 = StringUtils.defaultIfBlank(columns[24], "false");
-                    String EndFlag2 = StringUtils.defaultIfBlank(columns[25], "false");
-                    String EndFlag3 = StringUtils.defaultIfBlank(columns[26], "false");
-                    String EndFlag4 = StringUtils.defaultIfBlank(columns[27], "false");
-                    String EndFlag5 = StringUtils.defaultIfBlank(columns[28], "false");
-
-                    String teleDef = StringUtils.defaultIfBlank(columns[29], "0");
-
-                    String matchResultKey = columns[30];
-                    int contribution = Integer.parseInt(columns[31]);
-                    String AdditionalNotes = StringUtils.defaultIfBlank(columns[32], "empty");
-
-                    MatchResult matchResult = new MatchResult(
-                            matchResultKey,
-                            eventKey,
-                            matchKey,
-                            teamKey,
-                            false,
-                            alliance,
-
-                            AutoFlag1.equalsIgnoreCase("true"),
-                            AutoFlag2.equalsIgnoreCase("true"),
-                            AutoFlag3.equalsIgnoreCase("true"),
-                            AutoFlag4.equalsIgnoreCase("true"),
-                            AutoFlag5.equalsIgnoreCase("true"),
-
-                            Integer.parseInt(AutoInt6),
-                            Integer.parseInt(AutoInt7),
-                            Integer.parseInt(AutoInt8),
-                            Integer.parseInt(AutoInt9),
-                            Integer.parseInt(AutoInt10),
-                            Integer.parseInt(AutoInt11),
-
-                            Integer.parseInt(TeleOpInt6),
-                            Integer.parseInt(TeleOpInt7),
-                            Integer.parseInt(TeleOpInt8),
-                            Integer.parseInt(TeleOpInt9),
-                            Integer.parseInt(TeleOpInt10),
-                            Integer.parseInt(TeleOpInt11),
-                            Integer.parseInt(TeleOpInt12),
-
-                            EndFlag1.equalsIgnoreCase("true"),
-                            EndFlag2.equalsIgnoreCase("true"),
-                            EndFlag3.equalsIgnoreCase("true"),
-                            EndFlag4.equalsIgnoreCase("true"),
-                            EndFlag5.equalsIgnoreCase("true"),
-
-                            AdditionalNotes,
-                            Integer.parseInt(teleDef),
-                            contribution
-                    );
-                    matchResultViewModel.upsert(matchResult);
-                }
+            String jsonString = new String(Files.readAllBytes(newFile.toPath()));
+            List<MatchResult> matchResults = gson.fromJson(jsonString, listType);
+            for( MatchResult matchResult : matchResults ) {
+                matchResultViewModel.upsert(matchResult);
             }
         }
-        //Log.e(this.getLocalClassName(), "Times ran: " + timesRan);
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
